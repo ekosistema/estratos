@@ -1,0 +1,40 @@
+---
+const filtros = [
+  ['', 'Todo'],
+  ['Cliente', 'Cliente'],
+  ['Servidor', 'Servidor'],
+  ['Implantación', 'Implantación'],
+  ['Índice', 'Índice'],
+  ['Empleabilidad', 'Empleabilidad'],
+  ['Audioapuntes', 'Audio'],
+];
+const atajos = [
+  ['/00_Indice/Ruta_de_aprendizaje/', 'Ruta de aprendizaje', 'Orden, ritmo y método'],
+  ['/00_Indice/Referencia_rapida/', 'Referencia rápida', 'Etiquetas, selectores, estados HTTP, SQL'],
+  ['/00_Indice/Glosario/', 'Glosario', 'Términos y siglas'],
+  ['/04_Empleabilidad/Proyecto_Integrador/', 'Proyecto integrador', 'De la idea al despliegue'],
+];
+---
+<dialog class="buscador" id="buscador" aria-label="Buscar en la guía">
+  <form method="dialog" class="buscador-caja" role="search">
+    <div class="buscador-campo">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input id="buscador-q" type="search" placeholder="Busca un concepto, una etiqueta, un comando…" autocomplete="off" spellcheck="false" aria-label="Buscar" aria-controls="buscador-res" role="combobox" aria-expanded="true" aria-autocomplete="list" />
+      <button type="submit" class="buscador-cerrar" aria-label="Cerrar el buscador"><kbd>Esc</kbd></button>
+    </div>
+    <div class="buscador-filtros" role="group" aria-label="Filtrar por bloque">
+      {filtros.map(([valor, texto], i) => <button type="button" class="filtro" data-filtro={valor} aria-pressed={i === 0 ? 'true' : 'false'}>{texto}</button>)}
+    </div>
+    <div class="buscador-res" id="buscador-res" role="listbox" aria-label="Resultados">
+      <div class="buscador-vacio" data-vacio>
+        <p class="buscador-pista">Empieza por aquí</p>
+        <ul>
+          {atajos.map(([href, t, d]) => <li><a href={href} role="option"><strong>{t}</strong><span>{d}</span></a></li>)}
+        </ul>
+      </div>
+      <ul class="buscador-lista" data-lista hidden></ul>
+      <p class="buscador-estado" data-estado aria-live="polite"></p>
+    </div>
+    <p class="buscador-pie"><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span><span><kbd>↵</kbd> abrir</span><span><kbd>Esc</kbd> cerrar</span></p>
+  </form>
+</dialog>

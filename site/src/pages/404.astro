@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base titulo="Página no encontrada" descripcion="Esta página no existe o ha cambiado de sitio. Busca en la guía o vuelve al inicio." ruta="/404/" noindex>
+  <main id="contenido" class="vacio">
+    <p class="etiqueta">Error 404</p>
+    <h1>No encontramos esa página</h1>
+    <p class="seccion-desc">Puede que el enlace esté mal escrito o que el documento haya cambiado de sitio. Prueba a buscarlo.</p>
+    <p class="acciones">
+      <button class="btn btn-primario" type="button" data-buscar>Buscar en la guía</button>
+      <a class="btn btn-contorno" href="/">Volver al inicio</a>
+    </p>
+  </main>
+</Base>

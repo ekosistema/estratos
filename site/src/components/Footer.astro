@@ -1,0 +1,40 @@
+---
+import Logo from './Logo.astro';
+import { SITE } from '../../site.config.mjs';
+---
+<footer class="pie">
+  <div class="pie-in">
+    <div class="pie-marca">
+      <Logo tamano={32} />
+      <p>{SITE.slogan}. Guía abierta, gratuita y en español.</p>
+    </div>
+    <nav class="pie-col" aria-label="La guía">
+      <h2>La guía</h2>
+      <a href="/00_Indice/Ruta_de_aprendizaje/">Ruta de aprendizaje</a>
+      <a href="/00_Indice/Referencia_rapida/">Referencia rápida</a>
+      <a href="/00_Indice/Glosario/">Glosario</a>
+      <a href="/00_Indice/Vigencia_normativa/">Vigencia normativa</a>
+    </nav>
+    <nav class="pie-col" aria-label="El proyecto">
+      <h2>El proyecto</h2>
+      <a href="/preguntas-frecuentes/">Preguntas frecuentes</a>
+      <a href="/CONTRIBUTING/">Contribuir</a>
+      <a href="/SUPPORT/">Soporte</a>
+      <a href="/SECURITY/">Seguridad</a>
+      <a href="/privacidad/">Privacidad</a>
+      <a href="/CODE_OF_CONDUCT/">Código de conducta</a>
+    </nav>
+    <div class="pie-col">
+      <h2>Licencias</h2>
+      <a href={SITE.license.url} rel="noopener">Texto: {SITE.license.name}</a>
+      <a href="/LICENSE-CODE.txt">Código: MIT</a>
+    </div>
+  </div>
+  <div class="pie-credito">
+    <a class="credito" href={SITE.credit.url} rel="noopener" aria-label="Estratos es un proyecto de CeleroLab">
+      <span>Un proyecto de</span>
+      <img src="/brand/celerolab-wordmark-dark.svg" alt="CeleroLab" width="140" height="28" loading="lazy" decoding="async" />
+    </a>
+    <p>© 2026 <a href={SITE.author.url} rel="noopener">{SITE.author.name}</a>. Autoría, diseño y desarrollo del proyecto. No es un material oficial ni está avalado por ninguna administración.</p>
+  </div>
+</footer>

@@ -1,0 +1,232 @@
+---
+import Base from '../layouts/Base.astro';
+import { nav } from '../lib/nav.mjs';
+import { SITE } from '../../site.config.mjs';
+
+const bloques = nav.filter((g) => ['cliente', 'servidor', 'implantacion'].includes(g.clave));
+const lema = {
+  cliente: 'Qué ve y ejecuta el navegador',
+  servidor: 'Dónde vive la lógica y el dato',
+  implantacion: 'Cómo se publica y se mantiene',
+};
+const corto = {
+  1: 'Documentos web',
+  2: 'Componentes y multimedia',
+  3: 'Usabilidad y accesibilidad',
+  4: 'Programación en servidor',
+  5: 'Acceso a datos',
+  6: 'Aplicaciones distribuidas',
+  7: 'Despliegue y operación',
+};
+const totalUnidades = bloques.reduce((n, g) => n + g.unidades.length, 0);
+const audios = nav.find((g) => g.clave === 'audioapuntes')?.items.length ?? 0;
+
+const piezas = [
+  { verbo: 'Entender', nombre: 'Resumen conceptual', texto: 'La idea desde cero, con analogías y sin tablas de datos.', tiempo: '15 min', icono: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3Z' },
+  { verbo: 'Consultar', nombre: 'Resumen técnico', texto: 'Sintaxis, tablas, procedimientos y decisiones para volver a ellos.', tiempo: '1 a 2 h', icono: 'M4 5h16M4 10h16M4 15h10M4 20h7' },
+  { verbo: 'Aplicar', nombre: 'Casos prácticos', texto: 'Casos con solución paso a paso y rúbrica para autoevaluarte.', tiempo: '1,5 a 2,5 h', icono: 'm16 18 6-6-6-6M8 6l-6 6 6 6' },
+  { verbo: 'Comprobar', nombre: 'Autoevaluación', texto: 'Preguntas con la explicación de cada error habitual.', tiempo: '40 a 50 min', icono: 'M20 6 9 17l-5-5' },
+  { verbo: 'Memorizar', nombre: 'Tarjetas de repaso', texto: 'Definiciones y criterios para repaso espaciado.', tiempo: '15 min', icono: 'M3 7h14v12H3zM7 7V4h14v12h-4' },
+  { verbo: 'Escuchar', nombre: 'Audioapuntes', texto: 'Dos guiones en prosa por unidad, sin cifras ni símbolos, para repasar andando.', tiempo: '10 min cada parte', icono: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z' },
+  { verbo: 'Practicar', nombre: 'Guía de laboratorio', texto: 'Prácticas con herramientas gratuitas, incluida una de romper y arreglar.', tiempo: 'una tarde cada una', icono: 'M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3' },
+];
+
+const empezar = [
+  { t: 'Empiezo de cero', d: 'Sigue la ruta de aprendizaje: orden, ritmo y método para 39 semanas.', href: '/00_Indice/Ruta_de_aprendizaje/', a: 'Ver la ruta' },
+  { t: 'Busco un dato', d: 'Etiquetas, selectores, estados HTTP, SQL y comandos en una sola página.', href: '/00_Indice/Referencia_rapida/', a: 'Abrir la referencia' },
+  { t: 'Quiero repasar', d: 'La idea, los conceptos y los errores típicos de cada unidad.', href: '/00_Indice/Resumen_de_estudio/', a: 'Leer el resumen' },
+];
+const consulta = [
+  ['/00_Indice/Mapa_de_conceptos/', 'Mapa de conceptos', 'Los siete hilos y cómo se conectan las unidades'],
+  ['/00_Indice/Glosario/', 'Glosario', 'Términos y siglas en orden alfabético'],
+  ['/00_Indice/Vigencia_normativa/', 'Vigencia normativa', 'Qué norma está vigente, cuál retirada y qué se usa hoy'],
+  ['/00_Indice/Entorno_de_referencia/', 'Entorno de referencia', 'Versiones fijadas que usan todas las prácticas'],
+  ['/04_Empleabilidad/Proyecto_Integrador/', 'Proyecto integrador', 'El recorrido completo, de la idea al despliegue'],
+  ['/04_Empleabilidad/Cuaderno_Practicas/', 'Cuaderno de prácticas', 'Registro de lo que ejecutas y con qué entorno'],
+];
+
+const abs = (p) => new URL(p, SITE.url + '/').href;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': abs('/#web'),
+        url: abs('/'),
+        name: SITE.name,
+        description: SITE.description,
+        inLanguage: 'es-ES',
+        publisher: { '@id': abs('/#org') },
+      },
+      {
+        '@type': 'Organization',
+        '@id': abs('/#org'),
+        name: SITE.name,
+        url: abs('/'),
+        logo: abs('/icon-512.png'),
+        parentOrganization: { '@type': 'Organization', name: SITE.credit.name, url: SITE.credit.url },
+        sameAs: [SITE.credit.url],
+      },
+      {
+        '@type': 'Course',
+        '@id': abs('/#curso'),
+        name: SITE.slogan,
+        description: SITE.description,
+        inLanguage: 'es-ES',
+        url: abs('/'),
+        isAccessibleForFree: true,
+        license: SITE.license.url,
+        provider: { '@id': abs('/#org') },
+        teaches: ['HTML y CSS', 'JavaScript y DOM', 'Accesibilidad web', 'Programación en servidor', 'Bases de datos y SQL', 'APIs REST', 'Despliegue y operación'],
+        hasCourseInstance: {
+          '@type': 'CourseInstance',
+          courseMode: 'online',
+          courseWorkload: 'P39W',
+          inLanguage: 'es-ES',
+        },
+      },
+    ],
+  },
+];
+---
+<Base titulo={SITE.title} descripcion={SITE.description} ruta="/" jsonld={jsonld} keywords={['desarrollo web', 'curso de desarrollo web', 'HTML', 'CSS', 'JavaScript', 'accesibilidad', 'SQL', 'API REST', 'despliegue', 'guía en español']}>
+  <main id="contenido" data-pagefind-body>
+    <section class="hero">
+      <div class="orbe orbe-a" aria-hidden="true"></div>
+      <div class="orbe orbe-b" aria-hidden="true"></div>
+      <div class="contenedor hero-rejilla">
+        <div class="hero-texto">
+          <p class="etiqueta">Guía abierta · en español</p>
+          <h1>Desarrollo web, <span class="resalte">del documento</span> al despliegue.</h1>
+          <p class="lede">Aprende a construir aplicaciones web en el orden del oficio: qué ve el navegador, dónde vive la lógica y el dato, y cómo se publica y se mantiene. Gratis, sin registro y sin atajos.</p>
+          <div class="acciones">
+            <a class="btn btn-primario" href="/00_Indice/Ruta_de_aprendizaje/">Empezar la ruta
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <button class="btn btn-contorno" type="button" data-buscar>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Buscar en la guía <kbd class="buscar-atajo" aria-hidden="true">Ctrl K</kbd>
+            </button>
+          </div>
+        </div>
+
+        <ol class="capas" aria-label="Las tres capas de la guía">
+          {bloques.map((g, n) => (
+            <li class={`capa capa-${g.clave}`} style={`--n:${n}`}>
+              <a class="capa-cabecera" href={g.url}>
+                <span class="capa-nombre">{g.titulo}</span>
+                <span class="capa-lema">{lema[g.clave]}</span>
+              </a>
+              <ul>
+                {g.unidades.map((u) => <li><a href={u.url}><span class="un">{u.n}</span>{corto[u.n] ?? u.titulo}</a></li>)}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="cifras" aria-label="La guía en cifras">
+      <div class="contenedor cifras-rejilla">
+        <p><strong>{totalUnidades}</strong><span>unidades en tres bloques</span></p>
+        <p><strong>7</strong><span>piezas de estudio por unidad</span></p>
+        <p><strong>{audios}</strong><span>audioapuntes para repasar</span></p>
+        <p><strong>39</strong><span>semanas de ruta, 5 sesiones de 90 min</span></p>
+      </div>
+    </section>
+
+    <section class="seccion" id="unidades">
+      <div class="contenedor">
+        <p class="etiqueta">Contenido</p>
+        <h2>Siete unidades, tres capas</h2>
+        <p class="seccion-desc">Una aplicación web se escribe, se conecta y se publica. Cada unidad cubre uno de esos lados con el mismo método y se puede estudiar en orden o por separado.</p>
+        {bloques.map((g) => (
+          <div class={`grupo grupo-${g.clave}`}>
+            <h3><span class="punto" aria-hidden="true"></span>{g.titulo}<small>{lema[g.clave]}</small></h3>
+            <div class="rejilla-tarjetas">
+              {g.unidades.map((u) => (
+                <a class="tarjeta" href={u.url}>
+                  <span class="tarjeta-n">Unidad {u.n}</span>
+                  <h4>{u.titulo}</h4>
+                  <p>{u.descripcion}</p>
+                  <span class="tarjeta-pie">Abrir la unidad <span aria-hidden="true">→</span></span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="seccion seccion-alt" id="metodo">
+      <div class="contenedor">
+        <p class="etiqueta">Método</p>
+        <h2>Siete formas de estudiar cada unidad</h2>
+        <p class="seccion-desc">Las mismas piezas en todas las unidades, pensadas para momentos distintos. Primero entiendes, después recuerdas, después lo explicas en voz alta.</p>
+        <ul class="piezas">
+          {piezas.map((p) => (
+            <li class="pieza">
+              <span class="icono"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={p.icono} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <h3><small>{p.verbo}</small>{p.nombre}</h3>
+              <p>{p.texto}</p>
+              <span class="tiempo">{p.tiempo}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="seccion" id="empezar">
+      <div class="contenedor">
+        <p class="etiqueta">Por dónde empezar</p>
+        <h2>Elige tu punto de entrada</h2>
+        <div class="rejilla-3">
+          {empezar.map((e) => (
+            <a class="tarjeta tarjeta-simple" href={e.href}>
+              <h3>{e.t}</h3>
+              <p>{e.d}</p>
+              <span class="tarjeta-pie">{e.a} <span aria-hidden="true">→</span></span>
+            </a>
+          ))}
+        </div>
+        <h3 class="subtitulo">Para consultar</h3>
+        <ul class="lista-consulta">
+          {consulta.map(([href, t, d]) => <li><a href={href}><strong>{t}</strong><span>{d}</span></a></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="seccion seccion-alt" id="procedencia">
+      <div class="contenedor estrecho">
+        <p class="etiqueta">Procedencia y alcance</p>
+        <h2>Un material propio, no oficial</h2>
+        <p class="seccion-desc">Los textos, ejemplos y ejercicios son propios. La guía no está avalada por ninguna administración ni centro de formación y no prepara para ninguna prueba concreta. La referencia normativa que se usó para elegir los temas está explicada en las preguntas frecuentes.</p>
+        <p class="seccion-desc">Donde un tema toca una norma, se cita la norma y su estado. Los datos que caducan llevan año o una marca de verificación, y cada práctica declara si se ha ejecutado y con qué versiones.</p>
+        <p class="seccion-desc" id="licencia">Licencias: el texto está bajo <a href={SITE.license.url} rel="noopener">{SITE.license.name}</a> y el código bajo <a href="/LICENSE-CODE.txt">licencia MIT</a>. Puedes copiarlo, adaptarlo y redistribuirlo citando la autoría.</p>
+        <p class="acciones"><a class="btn btn-contorno" href="/preguntas-frecuentes/">Preguntas frecuentes</a><a class="btn btn-contorno" href="/00_Indice/Vigencia_normativa/">Ver la vigencia normativa</a><a class="btn btn-contorno" href="/CONTRIBUTING/">Cómo contribuir</a></p>
+      </div>
+    </section>
+
+    <section class="creador" id="creditos">
+      <div class="contenedor">
+        <div class="creador-in">
+          <img src="/brand/celerolab-wordmark-dark.svg" alt="CeleroLab" width="200" height="40" loading="lazy" decoding="async" />
+          <div>
+            <h2>Un proyecto de CeleroLab</h2>
+            <p>Un estudio independiente entre el sonido, el código y la imagen. Suyos son la idea, el diseño y el desarrollo web de toda la guía.</p>
+          </div>
+          <a class="btn btn-contorno" href={SITE.credit.url} rel="noopener">Conocer CeleroLab</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="contenedor estrecho centro">
+        <h2>Empieza hoy, a tu ritmo</h2>
+        <p class="seccion-desc">Cinco sesiones de 90 minutos por semana y un repaso en voz alta. Sesiones cortas y espaciadas rinden más que maratones.</p>
+        <p class="acciones centro"><a class="btn btn-primario" href="/00_Indice/Ruta_de_aprendizaje/">Ver la ruta de aprendizaje</a></p>
+      </div>
+    </section>
+  </main>
+</Base>

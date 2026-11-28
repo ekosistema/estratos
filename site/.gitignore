@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+src/content/
+public/LICENSE.txt
+public/LICENSE-CODE.txt
+public/CNAME

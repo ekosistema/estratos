@@ -1,0 +1,12 @@
+---
+// Marca de Estratos: tres capas desplazadas (cliente, servidor, implantación) y el nombre.
+const { tamano = 28, nombre = true } = Astro.props;
+---
+<span class="logo" style={`--logo:${tamano}px`}>
+  <svg viewBox="0 0 32 32" width={tamano} height={tamano} aria-hidden="true" focusable="false">
+    <rect x="11" y="4" width="20" height="6" rx="3" fill="#34f0b4"></rect>
+    <rect x="6.5" y="13" width="20" height="6" rx="3" fill="#f5f8f7"></rect>
+    <rect x="2" y="22" width="20" height="6" rx="3" fill="#c4cfcb"></rect>
+  </svg>
+  {nombre && <span class="logo-nombre">Estratos</span>}
+</span>

@@ -1,0 +1,141 @@
+---
+import Base from '../layouts/Base.astro';
+import { nav, plano, rutaDe } from '../lib/nav.mjs';
+import { SITE } from '../../site.config.mjs';
+
+export async function getStaticPaths() {
+  const mods = import.meta.glob('../content/**/*.md', { eager: true });
+  return Object.entries(mods)
+    .map(([file, mod]) => ({ url: rutaDe(file), mod }))
+    .filter((d) => d.url !== '/') // la portada del repositorio se sustituye por la landing
+    .map(({ url, mod }) => ({ params: { slug: url.slice(1, -1) }, props: { mod, url } }));
+}
+
+const { mod, url } = Astro.props;
+const { Content, frontmatter: fm } = mod;
+const headings = mod.getHeadings().filter((h) => h.depth === 2 || h.depth === 3);
+const titulo = fm.title ?? SITE.name;
+const descripcion = fm.description ?? SITE.description;
+const i = plano.findIndex((p) => p.url === url);
+const ant = i > 0 ? plano[i - 1] : null;
+const sig = i >= 0 && i < plano.length - 1 ? plano[i + 1] : null;
+const grupo = nav.find((g) => url.startsWith('/' + g.dir + '/'));
+const unidad = grupo?.unidades.find((u) => u.items.some((it) => it.url === url));
+const actual = (u) => (u === url ? 'page' : undefined);
+
+const palabras = (mod.rawContent?.() ?? '').split(/\s+/).filter(Boolean).length;
+const minutos = Math.max(1, Math.round(palabras / 220));
+const KIND = {
+  portada: 'Portada', conceptual: 'Conceptual', tecnico: 'Técnico', casos: 'Casos', autoevaluacion: 'Autoevaluación',
+  tarjetas: 'Tarjetas', laboratorio: 'Laboratorio', audioapuntes: 'Audioapuntes', guia: 'Guía', referencia: 'Referencia',
+  bloque: 'Bloque', plantilla: 'Plantilla',
+};
+const TIPO_RECURSO = {
+  conceptual: 'Resumen conceptual', tecnico: 'Resumen técnico', casos: 'Casos prácticos', autoevaluacion: 'Autoevaluación',
+  tarjetas: 'Tarjetas de repaso', laboratorio: 'Guía de laboratorio', audioapuntes: 'Guion de audio', referencia: 'Referencia',
+};
+const clave = grupo?.clave ?? 'indice';
+const tags = [].concat(fm.tags ?? []);
+const revision = fm.revision ? String(fm.revision) : undefined;
+
+const migas = [
+  { name: 'Inicio', item: '/' },
+  ...(grupo ? [{ name: grupo.titulo, item: grupo.url ?? url }] : []),
+  ...(unidad ? [{ name: unidad.titulo, item: unidad.url ?? url }] : []),
+  ...(url !== grupo?.url && url !== unidad?.url ? [{ name: titulo, item: url }] : []),
+];
+const abs = (p) => new URL(p, SITE.url + '/').href;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: migas.map((m, n) => ({ '@type': 'ListItem', position: n + 1, name: m.name, item: abs(m.item) })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': ['Article', 'LearningResource'],
+    headline: titulo,
+    description: descripcion,
+    inLanguage: 'es-ES',
+    url: abs(url),
+    mainEntityOfPage: abs(url),
+    image: abs('/og.png'),
+    ...(revision && { dateModified: revision }),
+    ...(TIPO_RECURSO[fm.kind] && { learningResourceType: TIPO_RECURSO[fm.kind] }),
+    ...(tags.length && { keywords: tags.join(', ') }),
+    wordCount: palabras,
+    isAccessibleForFree: true,
+    license: SITE.license.url,
+    author: { '@type': 'Organization', name: SITE.author.name, url: SITE.author.url },
+    publisher: { '@type': 'Organization', name: SITE.credit.name, url: SITE.credit.url },
+    isPartOf: { '@type': 'Course', name: SITE.slogan, url: abs('/') },
+  },
+];
+---
+<Base titulo={titulo} descripcion={descripcion} ruta={url} tipo="article" jsonld={jsonld} keywords={tags}>
+  <div class="rejilla">
+    <nav class="lateral" id="menu" aria-label="Contenidos de la guía">
+      <button type="button" class="lateral-buscar" data-buscar>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Buscar en la guía
+      </button>
+      <p class="lateral-inicio"><a href="/">Inicio</a></p>
+      <div class="lateral-acciones" role="group" aria-label="Plegar o desplegar el temario" hidden>
+        <button type="button" data-plegar="abrir">Desplegar todo</button>
+        <button type="button" data-plegar="cerrar">Plegar todo</button>
+      </div>
+      {nav.map((g) => {
+        const dentro = url.startsWith('/' + g.dir + '/');
+        return (
+          <details class={`bloque bloque-${g.clave}`} open={dentro}>
+            <summary><h2>{g.titulo}</h2></summary>
+            <ul class="bloque-lista">
+              {g.url && <li><a class="resumen" href={g.url} aria-current={actual(g.url)}>{g.unidades.length ? 'Presentación del bloque' : 'Presentación'}</a></li>}
+              {g.items.map((it) => <li><a href={it.url} aria-current={actual(it.url)}>{it.etiqueta}</a></li>)}
+            </ul>
+            {g.unidades.map((u) => (
+              <details class="unidad" open={u.items.some((it) => it.url === url)}>
+                <summary><span class="un">{u.n ?? ''}</span><span class="un-titulo">{u.titulo}</span></summary>
+                <ul>{u.items.map((it) => <li><a href={it.url} aria-current={actual(it.url)}>{it.etiqueta}</a></li>)}</ul>
+              </details>
+            ))}
+          </details>
+        );
+      })}
+    </nav>
+
+    <main class="central" id="contenido">
+      <article class={`doc doc-${clave}`} data-pagefind-body>
+        <span hidden data-pagefind-filter="bloque[data-v]" data-v={grupo?.titulo ?? 'Índice'}></span>
+        {unidad && <span hidden data-pagefind-meta="unidad[data-v]" data-v={`${grupo.titulo} · ${unidad.titulo}`}></span>}
+        <p class="migas">
+          {migas.slice(0, -1).map((m) => <><a href={m.item}>{m.name}</a><span aria-hidden="true"> / </span></>)}
+          <span aria-current="page">{migas.at(-1).name}</span>
+        </p>
+        <div class="meta">
+          {grupo && <span class={`pastilla pastilla-${clave}`}>{grupo.titulo}</span>}
+          {fm.kind && KIND[fm.kind] && <span class="pastilla pastilla-neutra">{KIND[fm.kind]}</span>}
+          <span class="meta-dato">{minutos} min de lectura</span>
+          {revision && <span class="meta-dato">Revisión {revision}</span>}
+          {fm.estado === 'borrador' && <span class="meta-dato" title="El contenido aún está en revisión">Borrador</span>}
+        </div>
+        <div class="prosa">
+          {fm.kind === 'audioapuntes' && <h1>{fm.title}</h1>}
+          <Content />
+        </div>
+        {(ant || sig) && (
+          <nav class="vecinos" aria-label="Anterior y siguiente">
+            {ant ? <a href={ant.url} rel="prev"><small>← Anterior</small><span>{ant.etiqueta}</span></a> : <span></span>}
+            {sig && <a class="sig" href={sig.url} rel="next"><small>Siguiente →</small><span>{sig.etiqueta}</span></a>}
+          </nav>
+        )}
+      </article>
+      {headings.length > 2 && (
+        <aside class="indice" aria-label="En esta página">
+          <h2>En esta página</h2>
+          <ul>{headings.map((h) => <li class={`h${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+        </aside>
+      )}
+    </main>
+  </div>
+</Base>

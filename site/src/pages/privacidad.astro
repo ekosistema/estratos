@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../../site.config.mjs';
+
+const descripcion = 'Qué datos trata Estratos: ninguno por su cuenta. Sin cookies, sin analítica y sin recursos de terceros; el alojamiento en GitHub Pages registra direcciones IP.';
+const abs = (p) => new URL(p, SITE.url + '/').href;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Privacidad',
+    url: abs('/privacidad/'),
+    inLanguage: 'es-ES',
+    isPartOf: { '@type': 'WebSite', url: abs('/'), name: SITE.name },
+  },
+];
+---
+<Base titulo="Privacidad" descripcion={descripcion} ruta="/privacidad/" jsonld={jsonld}>
+  <main id="contenido" class="faq" data-pagefind-body>
+    <span hidden data-pagefind-filter="bloque[data-v]" data-v="Índice"></span>
+    <div class="contenedor estrecho">
+      <p class="migas"><a href="/">Inicio</a><span aria-hidden="true"> / </span><span aria-current="page">Privacidad</span></p>
+      <p class="etiqueta">Datos y cookies</p>
+      <h1>Privacidad</h1>
+      <p class="seccion-desc">Estratos no pide datos ni los recoge por su cuenta. Esta página explica qué hace y qué no hace el sitio, y el único registro que queda fuera de su control.</p>
+      <div class="prosa privacidad">
+        <h2>Qué no hace el sitio</h2>
+        <ul>
+          <li>No usa cookies ni guarda nada en tu navegador (ni <code>localStorage</code> ni <code>sessionStorage</code>).</li>
+          <li>No usa analítica, publicidad ni píxeles de seguimiento.</li>
+          <li>No tiene formularios, cuentas ni registro.</li>
+          <li>No carga fuentes, scripts ni estilos de otros dominios. La tipografía está alojada en el propio sitio.</li>
+          <li>El buscador funciona en tu navegador sobre un índice incluido en el sitio: lo que escribes no se envía a ningún servidor.</li>
+        </ul>
+
+        <h2>Qué queda registrado fuera del sitio</h2>
+        <p>El sitio se publica con GitHub Pages. Como cualquier servidor web, GitHub puede registrar datos técnicos de las visitas, como la dirección IP, el navegador y la página solicitada. Ese registro lo gestiona GitHub, no {SITE.credit.name}, y se rige por la <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">declaración de privacidad de GitHub</a>. {SITE.credit.name} no tiene acceso a esos registros ni los usa.</p>
+
+        <h2>Enlaces a otros sitios</h2>
+        <p>La guía enlaza a documentación externa, a la licencia y a la web de {SITE.credit.name}. Esos enlaces no cargan nada hasta que los abres, y cada sitio tiene su propia política.</p>
+
+        <h2>Si esto cambia</h2>
+        <p>Si en el futuro se añade analítica, un formulario o cualquier recurso externo, esta página se actualizará antes y se pedirá el consentimiento que corresponda.</p>
+        <p>Última revisión: noviembre de 2026. Responsable del proyecto: <a href={SITE.credit.url} rel="noopener">{SITE.credit.name}</a>.</p>
+      </div>
+    </div>
+  </main>
+</Base>
