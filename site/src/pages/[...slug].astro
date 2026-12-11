@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { nav, plano, rutaDe } from '../lib/nav.mjs';
+import Lector from '../components/Lector.astro';
 import { SITE } from '../../site.config.mjs';
 
 export async function getStaticPaths() {
@@ -121,6 +122,7 @@ const jsonld = [
         </div>
         <div class="prosa">
           {fm.kind === 'audioapuntes' && <h1>{fm.title}</h1>}
+          {fm.kind === 'audioapuntes' && <Lector />}
           <Content />
         </div>
         {(ant || sig) && (

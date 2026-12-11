@@ -1,0 +1,189 @@
+---
+// Lector en voz alta: solo en los audioapuntes. Usa las voces locales del sistema (Web Speech API),
+// así que el texto no sale del equipo. Sin persistencia: no se guarda nada en el navegador.
+const velocidades = [['0.75', '0,75×'], ['1', '1×'], ['1.25', '1,25×'], ['1.5', '1,5×'], ['1.75', '1,75×'], ['2', '2×']];
+---
+<div class="lector" data-lector hidden>
+  <button type="button" class="lector-abrir" data-abrir aria-expanded="false" aria-controls="lector-barra">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    Escuchar esta página
+  </button>
+  <section class="lector-barra" id="lector-barra" data-barra hidden aria-label="Lector en voz alta">
+    <div class="lector-fila">
+      <div class="lector-botones" role="group" aria-label="Controles de reproducción">
+        <button type="button" data-ant aria-label="Párrafo anterior" title="Párrafo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7V5Z"/></svg></button>
+        <button type="button" class="principal" data-play aria-label="Reproducir" title="Reproducir / pausar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-icono-play><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-icono-pausa hidden><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+        <button type="button" data-parar aria-label="Detener" title="Detener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+        <button type="button" data-sig aria-label="Párrafo siguiente" title="Párrafo siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7V5Z"/></svg></button>
+      </div>
+      <label class="lector-pos">
+        <span class="solo-lectores">Posición en la página</span>
+        <input type="range" data-pos min="0" max="0" value="0" step="1" />
+      </label>
+      <button type="button" class="lector-cerrar" data-cerrar aria-label="Cerrar el lector" title="Cerrar el lector"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="lector-fila lector-opciones">
+      <label>Velocidad
+        <select data-velocidad>
+          {velocidades.map(([v, t]) => <option value={v} selected={v === '1'}>{t}</option>)}
+        </select>
+      </label>
+      <label class="lector-voz">Voz
+        <select data-voz></select>
+      </label>
+      <span class="lector-estado" data-estado role="status" aria-live="polite"></span>
+    </div>
+    <p class="lector-nota" data-nota></p>
+  </section>
+</div>
+
+<script>
+  const raiz = document.querySelector<HTMLElement>('[data-lector]');
+  const tts = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window ? window.speechSynthesis : null;
+
+  if (raiz && tts) {
+    const q = <T extends HTMLElement>(s: string) => raiz.querySelector<T>(s)!;
+    const barra = q('[data-barra]'), abrir = q<HTMLButtonElement>('[data-abrir]'), play = q<HTMLButtonElement>('[data-play]');
+    const iPlay = q<SVGElement>('[data-icono-play]'), iPausa = q<SVGElement>('[data-icono-pausa]');
+    const pos = q<HTMLInputElement>('[data-pos]'), velocidad = q<HTMLSelectElement>('[data-velocidad]');
+    const vozSel = q<HTMLSelectElement>('[data-voz]'), estado = q('[data-estado]'), nota = q('[data-nota]');
+    raiz.hidden = false;
+
+    // Solo voces locales (localService): las voces de red enviarían el texto fuera del equipo.
+    let voces: SpeechSynthesisVoice[] = [];
+    const cargarVoces = () => {
+      const locales = tts.getVoices().filter((v) => v.localService);
+      const es = locales.filter((v) => /^es([-_]|$)/i.test(v.lang));
+      voces = es.length ? es : locales;
+      vozSel.replaceChildren(...voces.map((v) => new Option(`${v.name} (${v.lang})`, v.voiceURI)));
+      const previa = voces.find((v) => v.voiceURI === vozSel.dataset.eleccion);
+      const elegida = previa ?? voces.find((v) => /^es-ES/i.test(v.lang)) ?? voces[0];
+      if (elegida) vozSel.value = elegida.voiceURI;
+      vozSel.disabled = !voces.length;
+      nota.textContent = !voces.length
+        ? 'Este navegador no tiene voces locales instaladas, así que no se puede leer sin enviar el texto fuera. Instala una voz en español en el sistema.'
+        : es.length
+          ? 'Voces del sistema, sin conexión: el texto no sale de tu equipo.'
+          : 'No hay voces locales en español; se muestran otras voces locales, que pueden leer con acento extraño.';
+    };
+    cargarVoces();
+    tts.addEventListener?.('voiceschanged', cargarVoces);
+    vozSel.addEventListener('change', () => (vozSel.dataset.eleccion = vozSel.value));
+
+    // Fragmentos: un título o párrafo cada uno, troceado en frases para no pasar del límite del motor.
+    type Bloque = { el: Element; trozos: string[] };
+    let bloques: Bloque[] = [];
+    const texto = (el: Element) => {
+      const c = el.cloneNode(true) as Element;
+      c.querySelectorAll('pre, [aria-hidden="true"], .ancla, style, script, svg').forEach((n) => n.remove());
+      return (c.textContent ?? '').replace(/[→⇒]/g, ', ').replace(/[·|]/g, ', ').replace(/\s+/g, ' ').trim();
+    };
+    const trocear = (t: string) => {
+      const out: string[] = [];
+      for (const f of t.match(/[^.!?;:]+[.!?;:]*\s*/g) ?? [t]) {
+        let s = f.trim();
+        while (s.length > 220) {
+          const i = s.lastIndexOf(' ', 200);
+          out.push(s.slice(0, i > 0 ? i : 200));
+          s = s.slice(i > 0 ? i : 200).trim();
+        }
+        if (s) out.push(s);
+      }
+      return out;
+    };
+    const leer = () => {
+      bloques = [];
+      const prosa = document.querySelector('.prosa');
+      if (!prosa) return;
+      for (const el of prosa.querySelectorAll('h1, h2, h3, h4, p, li, blockquote')) {
+        if (el.closest('[data-lector]') || (el.matches('li') && el.querySelector(':scope > p'))) continue;
+        const t = texto(el);
+        if (t.replace(/[\s,.;:!?-]/g, '').length >= 2) bloques.push({ el, trozos: trocear(t) });
+      }
+      pos.max = String(Math.max(bloques.length - 1, 0));
+    };
+
+    let i = 0, modo: 'parado' | 'leyendo' | 'pausado' = 'parado', turno = 0;
+    const marcar = () => {
+      document.querySelectorAll('.lector-actual').forEach((n) => n.classList.remove('lector-actual'));
+      const el = bloques[i]?.el;
+      if (!el || modo === 'parado') return;
+      el.classList.add('lector-actual');
+      const r = el.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > innerHeight - 24) {
+        el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    };
+    const pintar = () => {
+      const suena = modo === 'leyendo';
+      iPlay.hidden = suena;
+      iPausa.hidden = !suena;
+      play.setAttribute('aria-label', suena ? 'Pausar' : modo === 'pausado' ? 'Continuar' : 'Reproducir');
+      pos.value = String(i);
+      pos.setAttribute('aria-valuetext', `Fragmento ${i + 1} de ${bloques.length}`);
+      estado.textContent = bloques.length ? `${Math.min(i + 1, bloques.length)} / ${bloques.length}` : '';
+      marcar();
+    };
+    const decir = () => {
+      tts.cancel();
+      const mio = ++turno;
+      const b = bloques[i];
+      if (!b) return parar();
+      const voz = voces.find((v) => v.voiceURI === vozSel.value);
+      b.trozos.forEach((t, n) => {
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = voz?.lang ?? 'es-ES';
+        if (voz) u.voice = voz;
+        u.rate = Number(velocidad.value) || 1;
+        const ultimo = n === b.trozos.length - 1;
+        u.onend = () => {
+          if (mio !== turno || !ultimo) return;
+          if (i < bloques.length - 1) { i++; pintar(); decir(); } else parar();
+        };
+        u.onerror = (e) => { if (mio === turno && e.error !== 'interrupted' && e.error !== 'canceled') parar(); };
+        tts.speak(u);
+      });
+    };
+    const empezar = () => {
+      if (!voces.length) return;
+      if (!bloques.length) leer();
+      if (!bloques.length) return;
+      modo = 'leyendo'; pintar(); decir();
+    };
+    const pausar = () => { turno++; tts.cancel(); modo = 'pausado'; pintar(); };
+    const parar = () => { turno++; tts.cancel(); modo = 'parado'; i = 0; pintar(); };
+    const ir = (n: number) => {
+      if (!bloques.length) leer();
+      i = Math.min(Math.max(n, 0), bloques.length - 1);
+      if (modo === 'leyendo') { pintar(); decir(); } else pintar();
+    };
+
+    play.addEventListener('click', () => (modo === 'leyendo' ? pausar() : empezar()));
+    q('[data-parar]').addEventListener('click', parar);
+    q('[data-ant]').addEventListener('click', () => ir(i - 1));
+    q('[data-sig]').addEventListener('click', () => ir(i + 1));
+    pos.addEventListener('input', () => ir(Number(pos.value)));
+    velocidad.addEventListener('change', () => modo === 'leyendo' && decir());
+    vozSel.addEventListener('change', () => modo === 'leyendo' && decir());
+
+    const cerrar = () => {
+      parar();
+      barra.hidden = true;
+      abrir.hidden = false;
+      abrir.setAttribute('aria-expanded', 'false');
+      abrir.focus();
+    };
+    abrir.addEventListener('click', () => {
+      barra.hidden = false;
+      abrir.hidden = true;
+      abrir.setAttribute('aria-expanded', 'true');
+      leer(); pintar(); play.focus();
+    });
+    q('[data-cerrar]').addEventListener('click', cerrar);
+    barra.addEventListener('keydown', (e) => e.key === 'Escape' && cerrar());
+    addEventListener('pagehide', () => tts.cancel());
+  }
+</script>
