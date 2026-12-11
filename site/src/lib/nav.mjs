@@ -39,7 +39,10 @@ const docs = Object.entries(mods).map(([file, m]) => ({
 
 export const nav = GRUPOS.map(([dir, titulo]) => {
   const propios = docs.filter((d) => d.parts[0] === dir);
-  const raiz = propios.filter((d) => d.parts.length === 2).sort(orden);
+  // Los audioapuntes siguen el temario: por unidad y, dentro de cada una, por parte.
+  const ordenAudio = (a, b) =>
+    (Number(a.fm.unit_n) || 0) - (Number(b.fm.unit_n) || 0) || (Number(a.fm.parte) || 0) - (Number(b.fm.parte) || 0) || orden(a, b);
+  const raiz = propios.filter((d) => d.parts.length === 2).sort(dir === '05_Audioapuntes' ? ordenAudio : orden);
   const unidades = [...new Set(propios.filter((d) => d.parts.length === 3).map((d) => d.parts[1]))]
     .sort()
     .map((u) => {
