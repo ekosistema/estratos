@@ -99,6 +99,7 @@ desarrollo-web/
 +-- 04_Empleabilidad/   proyecto integrador, cuaderno, plantillas y preparación profesional
 +-- 05_Audioapuntes/    catorce guiones de repaso, dos por unidad, sin cifras ni símbolos
 +-- scripts/            comprobador de calidad del contenido
++-- site/               sitio Astro que publica la guía en GitHub Pages
 ```
 
 El contenido es **Markdown puro**: los ficheros son la fuente de verdad y se leen igual en un editor,
@@ -117,6 +118,34 @@ en el navegador del repositorio o en cualquier visor.
 > Donde un tema toca una norma, se cita la norma y su estado. Los datos volátiles llevan año o una
 > marca (`[no verificado]`, `[orientativo]` o `[comprobar]`). Cada práctica declara si se ha ejecutado
 > y con qué versiones. Contrasta siempre con la fuente oficial antes de aplicarlo a un proyecto real.
+
+## Sitio web y herramientas de estudio
+
+La guía se publica en [estratos.celerolab.com](https://estratos.celerolab.com) con un sitio Astro
+(`site/`). Además de leer el Markdown, el sitio añade:
+
+| Herramienta | Qué hace |
+| :--- | :--- |
+| **Respuestas ocultas** | Las soluciones y rúbricas de los casos, las explicaciones de la autoevaluación y las respuestas de las tarjetas empiezan cerradas, para pensar antes de mirar. Un botón las abre o las cierra todas. |
+| **Test con puntuación** | La autoevaluación se puede hacer en modo examen (sin pistas hasta corregir) o con corrección inmediata, y da la nota con la lectura de la tabla «Cómo puntuarte». |
+| **Progreso** | Marca cada pieza como hecha y la portada ofrece «Continuar». Se guarda solo en tu navegador (`localStorage`): no hay cuentas ni se envía nada. |
+| **Mazos Anki** | Cada unidad y el conjunto completo se descargan como `.tsv` desde la página de tarjetas. En Anki: Archivo, Importar, tipo de nota «Básico». |
+| **Exportar a PDF** | Imprime cualquier página con cabecera y pie en todas las hojas. En el diálogo, elige «Guardar como PDF» y desactiva «Encabezados y pies de página». |
+
+Todo se genera desde el Markdown de la raíz, que sigue siendo la fuente de verdad. Para trabajar con
+el sitio en local:
+
+```powershell
+node scripts/check-content.mjs --verbose   # comprobador del contenido
+cd site
+npm ci                                     # instalar
+npm run dev                                # desarrollo (el buscador solo existe en el sitio compilado)
+npm run build                              # sync, Astro, Pagefind y comprobación del sitio
+npm run preview                            # servir dist/
+```
+
+`npm run build` debe terminar con «0 problema(s)». Para comprobar los PDF de todas las páginas existe
+`site/scripts/check-pdf.py` (opcional, necesita Chrome y PyMuPDF).
 
 ## Contribuir
 

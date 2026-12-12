@@ -35,6 +35,22 @@ node scripts/check-content.mjs --verbose
 Revisa frontmatter, enlaces, guiones largos, términos prohibidos, reglas de los audioapuntes, coherencia
 entre carpeta y unidad, recuentos de la portada y sumas de rúbricas. Si falla, no se envía.
 
+## Formato que lee el sitio
+
+El sitio web interpreta algunas piezas por su estructura, así que conviene respetarla:
+
+- **Autoevaluación:** cada pregunta empieza por `**N.**`, seguida de sus opciones en una lista (`- a) ...`).
+  Al final, la sección `## Claves y explicaciones` trae una clave por pregunta que empieza por la letra
+  correcta (`1. **c)** ...`, `**1. C.** ...` o `**1.** c. ...`). El sitio reparte cada clave bajo su
+  pregunta y falla la compilación si no hay el mismo número de preguntas y de claves. La tabla
+  `## Cómo puntuarte` se usa para dar la nota.
+- **Casos:** la solución empieza por `**Solución.**` y la rúbrica por `**Rúbrica (N puntos).**`; ambas
+  quedan ocultas hasta que la persona las abre. `**Comentario.**` cierra el bloque.
+- **Tarjetas:** tablas con las cabeceras `Pregunta | Respuesta`. De ellas salen también los mazos Anki,
+  así que una pregunta nueva o cambiada actualiza el mazo en la siguiente compilación.
+
+Para probar el sitio en local, `npm run build` dentro de `site/` debe terminar con «0 problema(s)».
+
 ## Cómo se propone un cambio
 
 1. Un cambio por rama, con nombre corto (`arreglo-enlace-datos`, `caso-cors`).
