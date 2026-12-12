@@ -1,0 +1,68 @@
+/* Estratos · impresión y PDF. Cabecera y pie se repiten en cada hoja mediante una tabla real
+   que crea PrintFrame.astro en beforeprint. Siempre en claro y con los colores impresos. */
+.print-frame { display: none !important; }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt sans-serif; color: #444; } }
+
+  :root { --bg: #fff; --surface: #f6f8f7; --surface-hover: #eef2f0; --fg: #111; --fg-secondary: #222; --prose: #1a1a1a; --muted: #444;
+    --border: #c9d1ce; --border-hover: #9aa5a1; --accent: #0b6e4f; --accent-hover: #0b6e4f; --on-accent: #fff; --accent-tint: #e8f5ef; --accent-line: #9fd5c0;
+    color-scheme: light; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff !important; color: #111; }
+  body { font-size: 10.5pt; line-height: 1.5; }
+
+  /* Lo que no se imprime */
+  .cabecera, .lateral, .indice, .migas, .vecinos, .salto, .pie, .progreso, .copiar, .buscador, #buscador, .ancla, .velo,
+  .lector, .progreso-card, .herramientas, .quiz-panel, .quiz-fin, .quiz-ultimo, [data-pagefind-ignore].herramientas { display: none !important; }
+  .quiz-resultado[hidden] { display: none !important; }
+
+  /* Maqueta lineal */
+  .rejilla, .central, .doc, main, .prosa { display: block !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .meta { margin: 0 0 0.6rem; }
+  .prosa h1, .prosa h2, .prosa h3, .prosa h4, .prosa strong { color: #000; }
+  .prosa h1, .prosa h2, .prosa h3, .prosa h4 { break-after: avoid; page-break-after: avoid; }
+  .prosa h2 { border-top-color: #c9d1ce; }
+  .prosa a { color: #0b5a8f; }
+  .prosa a[data-externo]::after { content: ''; }
+  .prosa code { background: #eef2f0; color: #111; }
+  .prosa pre { background: #f4f6f5 !important; color: #111; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .prosa pre code, .prosa pre span { color: #1f2328 !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* Respuestas: al imprimir se muestran abiertas si el usuario las abrió; las cerradas se quedan cerradas */
+  details.solution { break-inside: avoid; }
+
+  /* Evitar cortes dentro de bloques */
+  .aviso, .tarjeta, .tabla, .prosa tr, .prosa pre, blockquote, figure, details.solution, .quiz-q, ul.quiz-opts, .quiz-resultado { break-inside: avoid; page-break-inside: avoid; }
+
+  /* Cabecera y pie repetidos */
+  .pf-tabla { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .pf-tabla > thead, .pf-tabla > tfoot { break-inside: avoid; }
+  .pf-tabla > tbody { break-inside: auto; }
+  .pf-tabla > thead { display: table-header-group; }
+  .pf-tabla > tfoot { display: table-footer-group; }
+  .pf-tabla > * > tr > td { padding: 0; vertical-align: top; }
+  .pf-tabla > thead > tr > td { padding-bottom: 5mm; }
+  .pf-tabla > tfoot > tr > td { padding-top: 5mm; }
+  .pf-tabla .pf-row { padding: 0 0 2mm; border-bottom: 0.4mm solid #c9d1ce; font-size: 9pt; color: #333; }
+  .pf-tabla > tfoot .pf-row { border-bottom: 0; border-top: 0.4mm solid #c9d1ce; padding: 2mm 0 0; }
+  .pf-row a { color: #0b5a8f; text-decoration: none; }
+  .pf-row p { margin: 0; }
+  .pf-logo, .pf-celero { display: inline-flex; align-items: center; }
+  .pf-logo .logo-nombre { color: #111; }
+  .pf-celero { flex: none; padding: 1.2mm 2.4mm; background: #0a0c0b; border-radius: 1.5mm; }
+  .pf-celero img { display: block; width: 98px; height: 20px; }
+  .pf-texto { flex: 1; }
+  .pf-pie .pf-texto, .pf-tabla tfoot .pf-texto { margin-left: 0.5rem; }
+  .pf-cab .pf-texto, .pf-tabla thead .pf-texto { text-align: right; flex: none; }
+  .pf-licencia { flex: none; text-align: right; }
+
+  /* Que nada ensanche la tabla */
+  .pf-tabla td { max-width: 100%; overflow-wrap: anywhere; }
+  .pf-tabla table:not(.pf-tabla) { width: 100%; font-size: 9pt; table-layout: auto; }
+  .pf-tabla .tabla { overflow: visible; }
+  .pf-tabla th, .pf-tabla td, .pf-tabla p, .pf-tabla li, .pf-tabla code { overflow-wrap: anywhere; }
+  .pf-tabla th { white-space: normal; }
+  .pf-tabla img, .pf-tabla svg { max-width: 100%; height: auto; }
+}

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { nav } from '../lib/nav.mjs';
+import { courseOrder } from '../lib/curso.mjs';
 import { SITE } from '../../site.config.mjs';
 
 const bloques = nav.filter((g) => ['cliente', 'servidor', 'implantacion'].includes(g.clave));
@@ -136,6 +137,22 @@ const jsonld = [
       </div>
     </section>
 
+    <section class="seccion seccion-progreso" id="progreso" data-progreso-landing data-pagefind-ignore hidden aria-labelledby="progreso-t">
+      <div class="contenedor">
+        <p class="etiqueta">Tu progreso</p>
+        <h2 id="progreso-t">Sigue donde lo dejaste</h2>
+        <div class="prog-barra" role="progressbar" aria-label="Piezas hechas" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1"><span></span></div>
+        <p class="prog-resumen" data-resumen></p>
+        <p class="prog-siguiente" data-continuar-pieza></p>
+        <p class="acciones">
+          <a class="btn btn-primario" href="/00_Indice/Ruta_de_aprendizaje/" data-continuar>Continuar</a>
+          <button class="btn btn-contorno" type="button" data-borrar>Borrar mi progreso</button>
+        </p>
+        <p class="herr-nota">Tu progreso se guarda solo en este navegador. No se envía a ningún servidor ni hay cuentas.</p>
+      </div>
+    </section>
+    <script type="application/json" id="orden-curso" set:html={JSON.stringify(courseOrder)} />
+
     <section class="seccion" id="unidades">
       <div class="contenedor">
         <p class="etiqueta">Contenido</p>
@@ -146,8 +163,8 @@ const jsonld = [
             <h3><span class="punto" aria-hidden="true"></span>{g.titulo}<small>{lema[g.clave]}</small></h3>
             <div class="rejilla-tarjetas">
               {g.unidades.map((u) => (
-                <a class="tarjeta" href={u.url}>
-                  <span class="tarjeta-n">Unidad {u.n}</span>
+                <a class="tarjeta" href={u.url} data-unidad data-rutas={u.items.map((i) => i.url).join(',')}>
+                  <span class="tarjeta-n">Unidad {u.n} <span class="tarjeta-chip" data-chip hidden></span></span>
                   <h4>{u.titulo}</h4>
                   <p>{u.descripcion}</p>
                   <span class="tarjeta-pie">Abrir la unidad <span aria-hidden="true">→</span></span>

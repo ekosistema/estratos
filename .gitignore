@@ -29,3 +29,6 @@ AGENTS.md
 site/node_modules/
 site/dist/
 site/.astro/
+
+# Diseño del sitio (local)
+site/DESIGN.md

@@ -1,0 +1,247 @@
+---
+// Test con puntuación para las autoevaluaciones. Sin marcado propio: el script monta el panel.
+// Sin JavaScript queda el cuestionario normal con las explicaciones desplegables.
+const { ruta } = Astro.props;
+---
+<div data-quiz-ruta={ruta} hidden></div>
+
+<script>
+  import { saveScore, read } from '../scripts/progress';
+
+  const raiz = document.querySelector<HTMLElement>('[data-quiz-ruta]');
+  const ruta = raiz?.dataset.quizRuta ?? location.pathname;
+  const prosa = document.querySelector<HTMLElement>('.prosa');
+  const preguntas = prosa ? [...prosa.querySelectorAll<HTMLElement>('p.quiz-q')] : [];
+
+  type Q = {
+    p: HTMLElement;
+    ul: HTMLElement;
+    resp: HTMLDetailsElement;
+    correcta: string;
+    radios: HTMLInputElement[];
+    estado: 'ok' | 'ko' | 'blanco' | null;
+  };
+  const qs: Q[] = [];
+  for (const [i, p] of preguntas.entries()) {
+    const ul = p.nextElementSibling?.matches('ul.quiz-opts') ? (p.nextElementSibling as HTMLElement) : null;
+    // La pregunta puede llevar código entre el enunciado y las opciones.
+    let el: Element | null = p.nextElementSibling;
+    let lista = ul;
+    while (!lista && el && !el.matches('p.quiz-q, h2, h3')) {
+      if (el.matches('ul.quiz-opts')) lista = el as HTMLElement;
+      el = el.nextElementSibling;
+    }
+    const resp = lista?.nextElementSibling as HTMLDetailsElement | null;
+    if (!lista || !resp?.matches('details.quiz-answer') || !resp.dataset.correct) continue;
+    lista.setAttribute('role', 'radiogroup');
+    p.id ||= `q${i + 1}`;
+    lista.setAttribute('aria-labelledby', p.id);
+    const radios: HTMLInputElement[] = [];
+    for (const li of lista.querySelectorAll<HTMLLIElement>(':scope > li')) {
+      const m = /^\s*([a-d])\)/i.exec(li.textContent ?? '');
+      if (!m) continue;
+      li.setAttribute('role', 'none');
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `quiz-${i + 1}`;
+      input.value = m[1].toLowerCase();
+      li.dataset.letra = input.value;
+      const span = document.createElement('span');
+      span.append(...li.childNodes);
+      label.append(input, span);
+      li.append(label);
+      radios.push(input);
+    }
+    qs.push({ p, ul: lista, resp, correcta: resp.dataset.correct, radios, estado: null });
+  }
+
+  if (qs.length) montar();
+
+  function montar() {
+    const total = qs.length;
+    let modo: 'examen' | 'inmediata' = 'examen';
+    let corregido = false;
+
+    const panel = document.createElement('section');
+    panel.className = 'quiz-panel';
+    panel.setAttribute('aria-label', 'Corrección del test');
+    panel.innerHTML = `
+      <p class="quiz-estado" role="status" aria-live="polite"></p>
+      <fieldset class="quiz-modos">
+        <legend>Modo del test</legend>
+        <label class="quiz-modo"><input type="radio" name="quiz-modo" value="examen" checked><span><strong>Modo examen</strong><small>Sin pistas ni feedback hasta corregir.</small></span></label>
+        <label class="quiz-modo"><input type="radio" name="quiz-modo" value="inmediata"><span><strong>Corrección inmediata</strong><small>Cada pregunta se corrige al contestarla.</small></span></label>
+      </fieldset>
+      <div class="quiz-acciones">
+        <button type="button" class="herr-btn herr-btn-primario" data-corregir></button>
+        <button type="button" class="herr-btn" data-reiniciar>Reiniciar test</button>
+      </div>
+      <p class="quiz-ayuda"></p>
+      <div class="quiz-resultado" tabindex="-1" hidden></div>
+      <p class="quiz-ultimo" hidden></p>`;
+    const primera = qs[0].p;
+    let ancla: Element = primera;
+    while (ancla.previousElementSibling && !/^H[23]$/.test(ancla.tagName)) ancla = ancla.previousElementSibling;
+    if (!/^H[23]$/.test(ancla.tagName)) ancla = primera;
+    ancla.before(panel);
+
+    const fin = document.createElement('div');
+    fin.className = 'quiz-fin';
+    fin.innerHTML = '<button type="button" class="herr-btn herr-btn-primario" data-corregir></button>';
+    qs[qs.length - 1].resp.after(fin);
+
+    const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
+    const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-corregir]')];
+    const estado = $('.quiz-estado');
+    const ayuda = $('.quiz-ayuda');
+    const resultado = $<HTMLElement>('.quiz-resultado');
+    const ultimo = $<HTMLElement>('.quiz-ultimo');
+    const modos = [...panel.querySelectorAll<HTMLInputElement>('input[name="quiz-modo"]')];
+
+    const respondidas = () => qs.filter((q) => q.radios.some((r) => r.checked)).length;
+    const hayExamen = () => document.body.classList.toggle('quiz-exam', modo === 'examen' && !corregido);
+
+    function pintarEstado() {
+      const n = respondidas();
+      estado.textContent = `Respondidas: ${n} / ${total} (${modo === 'examen' ? 'modo examen sin pistas' : 'corrección inmediata'})`;
+      botones.forEach((b) => (b.textContent = `Corregir test y ver puntuación (${n}/${total})`));
+      modos.forEach((m) => (m.disabled = n > 0 || corregido));
+      botones.forEach((b) => (b.disabled = corregido));
+      ayuda.textContent =
+        modo === 'examen'
+          ? 'Responde todas las preguntas sin ver pistas ni soluciones y pulsa «Corregir test» al terminar.'
+          : 'Cada pregunta se corrige al contestarla y queda bloqueada. Al final, pulsa «Corregir test» para ver la puntuación.';
+      hayExamen();
+    }
+
+    function marcar(q: Q) {
+      const elegida = q.radios.find((r) => r.checked)?.value ?? null;
+      const ok = elegida === q.correcta;
+      q.estado = elegida ? (ok ? 'ok' : 'ko') : 'blanco';
+      q.radios.forEach((r) => (r.disabled = true));
+      q.ul.querySelectorAll<HTMLElement>('li[data-letra]').forEach((li) => {
+        li.classList.toggle('op-correcta', li.dataset.letra === q.correcta);
+        li.classList.toggle('op-fallada', !!elegida && !ok && li.dataset.letra === elegida);
+      });
+      q.p.dataset.estado = q.estado;
+      const etiqueta = document.createElement('p');
+      etiqueta.className = `quiz-etiqueta quiz-${q.estado}`;
+      etiqueta.textContent = ok
+        ? '✓ Correcta'
+        : elegida
+          ? `✗ Incorrecta: elegiste ${elegida}), era ${q.correcta})`
+          : `✗ Sin contestar: era ${q.correcta})`;
+      q.ul.after(etiqueta);
+      if (!ok) q.resp.open = true;
+    }
+
+    // Lee la nota de la tabla «Cómo puntuarte» de la propia página: sirve para cualquier nº de preguntas.
+    function lectura(ok: number): HTMLElement | null {
+      const h = [...prosa!.querySelectorAll('h2')].find((x) => /puntuarte/i.test(x.id || x.textContent || ''));
+      let e = h?.nextElementSibling ?? null;
+      while (e && e.tagName !== 'H2' && !e.querySelector('table') && e.tagName !== 'TABLE') e = e.nextElementSibling;
+      const tabla = e?.tagName === 'TABLE' ? e : e?.querySelector('table');
+      if (!tabla) return null;
+      const pct = (ok / total) * 100;
+      const fuera = (c: HTMLElement) => (c.textContent ?? '').replace(/\([^)]*\)/g, ' ').trim();
+      const minimo = (t: string) => (/menos de|o menos/i.test(t) ? 0 : Number(/(\d+)/.exec(t)?.[1]));
+      const esPct = (t: string) => /%|por ciento/i.test(t);
+      let mejor: { min: number; fila: HTMLTableRowElement; usadas: Set<Element> } | null = null;
+      for (const fila of tabla.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
+        const cs = [...fila.cells];
+        const usadas = new Set<Element>();
+        let min: number | null = null;
+        let valor = ok;
+        const buscar = (porcentaje: boolean) => {
+          for (const c of cs) {
+            const t = fuera(c);
+            if (min === null && /\d/.test(t) && t.length < 40 && esPct(t) === porcentaje) {
+              min = minimo(t);
+              valor = porcentaje ? pct : ok;
+              usadas.add(c);
+            }
+          }
+        };
+        buscar(false);
+        if (min === null) buscar(true);
+        if (min === null || valor < min) continue;
+        if (!mejor || min > mejor.min) mejor = { min, fila, usadas };
+      }
+      if (!mejor) return null;
+      const caja = document.createElement('div');
+      caja.className = 'quiz-lectura';
+      const textos = [...mejor.fila.cells].filter((c) => !mejor!.usadas.has(c) && !(/\d/.test(fuera(c)) && fuera(c).length < 40));
+      textos.forEach((c, n) => {
+        const p = document.createElement('p');
+        if (n === 0 && textos.length > 1) p.className = 'quiz-lectura-tramo';
+        p.append(...[...c.childNodes].map((x) => x.cloneNode(true)));
+        caja.append(p);
+      });
+      return caja;
+    }
+
+    function corregir() {
+      if (corregido) return;
+      const sin = total - respondidas();
+      if (sin > 0 && !confirm(`Te quedan ${sin} ${sin === 1 ? 'pregunta' : 'preguntas'} sin contestar. Contarán como falladas. ¿Corregir igualmente?`)) return;
+      corregido = true;
+      qs.forEach((q) => { if (!q.estado) marcar(q); });
+      const ok = qs.filter((q) => q.estado === 'ok').length;
+      const pct = Math.round((ok / total) * 100);
+      resultado.innerHTML = '';
+      const t = document.createElement('p');
+      t.className = 'quiz-nota';
+      t.innerHTML = `<strong>${ok} / ${total}</strong> aciertos (${pct} %)`;
+      resultado.append(t);
+      const l = lectura(ok);
+      if (l) resultado.append(l);
+      resultado.hidden = false;
+      saveScore(ruta, ok, total);
+      ultimo.hidden = true;
+      pintarEstado();
+      resultado.focus({ preventScroll: true });
+      resultado.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    }
+
+    function reiniciar() {
+      corregido = false;
+      qs.forEach((q) => {
+        q.estado = null;
+        q.radios.forEach((r) => { r.checked = false; r.disabled = false; });
+        q.ul.querySelectorAll('li').forEach((li) => li.classList.remove('op-correcta', 'op-fallada'));
+        q.ul.parentElement?.querySelectorAll('.quiz-etiqueta').forEach((e) => { if (e.previousElementSibling === q.ul) e.remove(); });
+        delete q.p.dataset.estado;
+        q.resp.open = false;
+      });
+      resultado.hidden = true;
+      resultado.innerHTML = '';
+      pintarEstado();
+      panel.scrollIntoView({ block: 'nearest' });
+    }
+
+    modos.forEach((m) => m.addEventListener('change', () => { if (m.checked) { modo = m.value as typeof modo; pintarEstado(); } }));
+    botones.forEach((b) => b.addEventListener('click', corregir));
+    $('[data-reiniciar]').addEventListener('click', reiniciar);
+    qs.forEach((q) =>
+      q.radios.forEach((r) =>
+        r.addEventListener('change', () => {
+          if (modo === 'inmediata' && !q.estado) marcar(q);
+          pintarEstado();
+        }),
+      ),
+    );
+
+    const previo = read().scores[ruta];
+    if (previo) {
+      ultimo.hidden = false;
+      ultimo.textContent = `Último resultado en este navegador: ${previo.ok} / ${previo.total} (${new Date(previo.at).toLocaleDateString('es-ES')}).`;
+    }
+    pintarEstado();
+  }
+</script>
+
+<style is:global>
+  body.quiz-exam details.quiz-answer,
+  body.quiz-exam [data-todas] { display: none !important; }
+</style>

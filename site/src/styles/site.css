@@ -340,13 +340,6 @@ kbd { font: 500 0.72rem var(--mono); color: var(--fg-secondary); border: 1px sol
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } .capa:hover { transform: none; } }
-@media print {
-  .cabecera, .lateral, .indice, .vecinos, .salto, .pie, .progreso, .copiar, .buscador, .ancla { display: none !important; }
-  .rejilla, .central { display: block; padding: 0; }
-  body, .prosa { background: #fff; color: #000; font-size: 11pt; }
-  .prosa h1, .prosa h2, .prosa h3, .prosa strong { color: #000; }
-  .prosa pre { background: #f4f4f4 !important; color: #000; }
-}
 
 /* ---------- Preguntas frecuentes ---------- */
 .faq { padding: clamp(2.5rem, 6vw, 4.5rem) 0 3rem; }

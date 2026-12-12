@@ -1,0 +1,74 @@
+---
+// Cabecera y pie del PDF: ocultos en pantalla. Al imprimir, un script los clona en una tabla real
+// (thead/tfoot) que repite en cada hoja y conserva los enlaces.
+import Logo from './Logo.astro';
+import { SITE, celeroUrl } from '../../site.config.mjs';
+const host = new URL(SITE.url).hostname;
+---
+<div class="print-frame" data-origen={SITE.url} aria-hidden="true" data-pagefind-ignore>
+  <div class="pf-cab">
+    <div class="pf-row">
+      <a class="pf-logo" href={celeroUrl('pdf_header_logo', SITE.url + '/')}><Logo claro tamano={26} /></a>
+      <a class="pf-texto" href={celeroUrl('pdf_header_text', SITE.url + '/')}>Guía en línea: {host}</a>
+    </div>
+  </div>
+  <div class="pf-pie">
+    <div class="pf-row">
+      <a class="pf-celero" href={celeroUrl('pdf_footer_logo')}><img src="/brand/celerolab-wordmark-dark.svg" alt="CeleroLab" width="98" height="20" /></a>
+      <p class="pf-texto">{SITE.name} es un proyecto de <a href={celeroUrl('pdf_footer_text')}>{SITE.author.name}</a>.</p>
+      <p class="pf-licencia"><a href={SITE.license.url}>Licencia {SITE.license.name}</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // beforeprint se dispara con Ctrl+P, con el botón y con Chrome sin interfaz.
+  let deshacer: (() => void) | null = null;
+
+  addEventListener('beforeprint', () => {
+    const main = document.querySelector<HTMLElement>('main#contenido');
+    const marco = document.querySelector<HTMLElement>('.print-frame');
+    if (deshacer || !main || !marco || main.querySelector('.hero')) return;
+    const origen = marco.dataset.origen ?? location.origin;
+    const cab = marco.querySelector('.pf-cab .pf-row')!;
+    const pie = marco.querySelector('.pf-pie .pf-row')!;
+
+    // (b) enlaces del contenido absolutos al dominio publicado
+    const cambiados: [HTMLAnchorElement, string][] = [];
+    main.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+      const href = a.getAttribute('href')!;
+      if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
+      a.dataset.hrefOriginal = href;
+      a.setAttribute('href', new URL(href, origen + location.pathname).href);
+      cambiados.push([a, href]);
+    });
+
+    // (c) tabla real con cabecera y pie repetidos en cada hoja
+    const hijos = [...main.childNodes];
+    const tabla = document.createElement('table');
+    tabla.className = 'pf-tabla';
+    const fila = (tag: 'thead' | 'tfoot' | 'tbody', contenido: Node[]) => {
+      const s = document.createElement(tag);
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      contenido.forEach((n) => td.append(n));
+      tr.append(td);
+      s.append(tr);
+      return s;
+    };
+    tabla.append(fila('thead', [cab.cloneNode(true)]), fila('tfoot', [pie.cloneNode(true)]), fila('tbody', hijos));
+    main.append(tabla);
+
+    deshacer = () => {
+      hijos.forEach((n) => main.insertBefore(n, tabla));
+      tabla.remove();
+      cambiados.forEach(([a, href]) => {
+        a.setAttribute('href', href);
+        delete a.dataset.hrefOriginal;
+      });
+      deshacer = null;
+    };
+  });
+
+  addEventListener('afterprint', () => deshacer?.());
+</script>

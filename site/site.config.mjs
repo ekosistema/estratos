@@ -13,3 +13,13 @@ export const SITE = {
   license: { name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/deed.es' },
   credit: { name: 'CeleroLab', url: 'https://celerolab.com' },
 };
+
+// Enlaces de los PDF hacia el estudio y hacia el propio sitio, con UTM. Una sola función para
+// que cualquier cambio de campaña se haga aquí.
+export function celeroUrl(contenido, base = SITE.author.url) {
+  const u = new URL(base);
+  u.searchParams.set('utm_source', 'estratos');
+  u.searchParams.set('utm_medium', 'pdf');
+  u.searchParams.set('utm_content', contenido);
+  return u.href;
+}

@@ -2,6 +2,11 @@
 import Base from '../layouts/Base.astro';
 import { nav, plano, rutaDe } from '../lib/nav.mjs';
 import Lector from '../components/Lector.astro';
+import PageTools from '../components/PageTools.astro';
+import ProgressCard from '../components/ProgressCard.astro';
+import QuizRunner from '../components/QuizRunner.astro';
+import { unitOf } from '../lib/curso.mjs';
+import { ankiSlug, ANKI_TODAS } from '../data/anki.mjs';
 import { SITE } from '../../site.config.mjs';
 
 export async function getStaticPaths() {
@@ -14,7 +19,7 @@ export async function getStaticPaths() {
 
 const { mod, url } = Astro.props;
 const { Content, frontmatter: fm } = mod;
-const headings = mod.getHeadings().filter((h) => h.depth === 2 || h.depth === 3);
+const headings = mod.getHeadings().filter((h) => (h.depth === 2 || h.depth === 3) && !/^claves-y-explicaciones/.test(h.slug));
 const titulo = fm.title ?? SITE.name;
 const descripcion = fm.description ?? SITE.description;
 const i = plano.findIndex((p) => p.url === url);
@@ -22,6 +27,10 @@ const ant = i > 0 ? plano[i - 1] : null;
 const sig = i >= 0 && i < plano.length - 1 ? plano[i + 1] : null;
 const grupo = nav.find((g) => url.startsWith('/' + g.dir + '/'));
 const unidad = grupo?.unidades.find((u) => u.items.some((it) => it.url === url));
+const unidadCurso = unitOf(url);
+const dirUnidad = file_dir(url);
+function file_dir(u) { return u.split('/')[2] ?? ''; }
+const anki = fm.kind === 'tarjetas' && dirUnidad ? { slug: ankiSlug(dirUnidad, fm.unit_n), todas: ANKI_TODAS } : null;
 const actual = (u) => (u === url ? 'page' : undefined);
 
 const palabras = (mod.rawContent?.() ?? '').split(/\s+/).filter(Boolean).length;
@@ -120,11 +129,14 @@ const jsonld = [
           {revision && <span class="meta-dato">Revisión {revision}</span>}
           {fm.estado === 'borrador' && <span class="meta-dato" title="El contenido aún está en revisión">Borrador</span>}
         </div>
+        <PageTools anki={anki} />
         <div class="prosa">
           {fm.kind === 'audioapuntes' && <h1>{fm.title}</h1>}
           {fm.kind === 'audioapuntes' && <Lector />}
           <Content />
         </div>
+        {fm.kind === 'autoevaluacion' && <QuizRunner ruta={url} />}
+        {unidadCurso && <ProgressCard url={url} unidad={unidadCurso} portada={fm.kind === 'portada'} />}
         {(ant || sig) && (
           <nav class="vecinos" aria-label="Anterior y siguiente">
             {ant ? <a href={ant.url} rel="prev"><small>← Anterior</small><span>{ant.etiqueta}</span></a> : <span></span>}

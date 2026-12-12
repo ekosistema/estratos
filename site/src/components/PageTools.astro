@@ -1,0 +1,54 @@
+---
+// Herramientas bajo el título: exportar a PDF, mostrar todas las respuestas y mazos Anki.
+const { anki = null } = Astro.props;
+---
+<div class="herramientas" data-pagefind-ignore>
+  <div class="herramientas-fila">
+    <button type="button" class="herr-btn" data-pdf hidden>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 14h6M10 17h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Exportar a PDF
+    </button>
+    <button type="button" class="herr-btn" data-todas aria-pressed="false" hidden>Mostrar todas las respuestas</button>
+    {anki && (
+      <>
+        <a class="herr-btn" href={`/anki/${anki.slug}.tsv`} download>Mazo Anki de la unidad</a>
+        <a class="herr-btn" href={`/anki/${anki.todas}.tsv`} download>Mazo Anki completo</a>
+      </>
+    )}
+  </div>
+  <p class="herr-nota" data-nota-pdf hidden>En el diálogo de impresión, elige «Guardar como PDF» y desactiva «Encabezados y pies de página».</p>
+  {anki && <p class="herr-nota">En Anki: Archivo › Importar, tipo de nota «Básico». Reimportar actualiza las tarjetas sin duplicarlas.</p>}
+</div>
+
+<script>
+  // Va justo debajo del título de la página.
+  const herr = document.querySelector('.herramientas');
+  document.querySelector('.prosa h1')?.after(herr!);
+
+  const pdf = document.querySelector<HTMLButtonElement>('[data-pdf]');
+  if (pdf) {
+    pdf.hidden = false;
+    document.querySelector<HTMLElement>('[data-nota-pdf]')!.hidden = false;
+    pdf.addEventListener('click', () => window.print());
+  }
+
+  // Un único botón abre o cierra todas las respuestas del contenido.
+  const todas = document.querySelector<HTMLButtonElement>('[data-todas]');
+  const respuestas = () => [...document.querySelectorAll<HTMLDetailsElement>('.prosa details.solution')];
+  if (todas && respuestas().length) {
+    todas.hidden = false;
+    const sync = () => {
+      const r = respuestas();
+      const abiertas = r.length > 0 && r.every((d) => d.open);
+      todas.setAttribute('aria-pressed', String(abiertas));
+      todas.textContent = abiertas ? 'Ocultar todas las respuestas' : 'Mostrar todas las respuestas';
+    };
+    todas.addEventListener('click', () => {
+      const abrir = todas.getAttribute('aria-pressed') !== 'true';
+      respuestas().forEach((d) => (d.open = abrir));
+      sync();
+    });
+    respuestas().forEach((d) => d.addEventListener('toggle', sync));
+    sync();
+  }
+</script>

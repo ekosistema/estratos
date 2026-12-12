@@ -1,6 +1,8 @@
 ---
 import '@fontsource-variable/inter';
 import '../styles/site.css';
+import '../styles/estudio.css';
+import '../styles/print.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Search from '../components/Search.astro';
@@ -69,6 +71,7 @@ const imagen = new URL('/og.png', SITE.url + '/').href;
     <Search />
     <script>
       import '../scripts/site.js';
+      import '../scripts/progreso-ui.ts';
     </script>
   </body>
 </html>

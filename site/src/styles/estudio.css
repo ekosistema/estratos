@@ -1,0 +1,93 @@
+/* Estratos · piezas de estudio: respuestas ocultas, test, herramientas de página y progreso. */
+
+/* ---------- Botones de herramientas ---------- */
+.herramientas { margin: 0 0 1.5rem; }
+.herramientas-fila, .pc-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.herr-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0.35rem 0.95rem; font: inherit; font-size: 0.875rem;
+  font-weight: 600; color: var(--fg); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill);
+  cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.herr-btn:hover { border-color: var(--border-hover); background: var(--surface-hover); color: var(--fg); }
+.herr-btn[hidden] { display: none; }
+.herr-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.herr-btn-primario { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.herr-btn-primario:hover { color: var(--on-accent); background: var(--accent-hover); border-color: var(--accent-hover); }
+.herr-btn-primario[aria-pressed="true"] { color: var(--accent); background: var(--accent-tint); }
+.herr-nota { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+.herr-nota[hidden] { display: none; }
+
+/* ---------- Respuestas ocultas (details) ---------- */
+details.solution > summary { display: flex; align-items: center; gap: 0.55rem; cursor: pointer; list-style: none; font-weight: 600; color: var(--accent);
+  border-radius: var(--radius); }
+details.solution > summary::-webkit-details-marker { display: none; }
+details.solution > summary::before { content: ''; flex: none; width: 1.15em; height: 1.15em; background: currentColor;
+  -webkit-mask: var(--ojo) center / contain no-repeat; mask: var(--ojo) center / contain no-repeat;
+  --ojo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+details.solution[open] > summary::before {
+  --ojo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.700 9.700 0 0 0 4.200-.9M9.900 9.900a3 3 0 0 0 4.200 4.200'/%3E%3C/svg%3E"); }
+.solution-body { margin-top: 0.9rem; }
+.solution-body > :last-child { margin-bottom: 0; }
+
+details.lb-solucion { margin: 1.4rem 0; padding: 0.85rem 1.1rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); }
+details.lb-solucion:not([open]) { padding-block: 0.6rem; }
+details.lb-solucion[open] { border-color: var(--border-hover); border-left-color: var(--accent); }
+details.lb-solucion > summary { font-size: 0.95rem; }
+
+details.quiz-answer { margin: 0 0 1.6rem; padding: 0.55rem 1rem; border: 1px dashed var(--accent-line); border-radius: var(--radius); background: rgba(52, 240, 180, 0.03); }
+details.quiz-answer[open] { border-style: solid; border-color: var(--accent); background: var(--accent-tint); }
+details.quiz-answer > summary { font-size: 0.9rem; }
+details.quiz-answer .solution-body { font-size: 0.97rem; }
+
+.flashcards details.card-answer > summary { font-size: 0.8125rem; font-weight: 600; min-height: 28px; }
+.flashcards details.card-answer .solution-body { margin-top: 0.4rem; color: var(--prose); }
+
+/* ---------- Test con puntuación ---------- */
+.prosa p.quiz-q { margin-bottom: 0.5rem; }
+.prosa ul.quiz-opts { list-style: none; padding: 0; margin: 0 0 0.9rem; }
+.prosa ul.quiz-opts > li { margin: 0.3rem 0; }
+.prosa ul.quiz-opts li label { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.prosa ul.quiz-opts li label:hover { border-color: var(--border-hover); }
+.prosa ul.quiz-opts li label:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+.prosa ul.quiz-opts input[type="radio"] { flex: none; margin-top: 0.35rem; accent-color: var(--accent); }
+.prosa ul.quiz-opts input[type="radio"]:disabled, .prosa ul.quiz-opts input[type="radio"]:disabled + span { cursor: default; }
+.prosa ul.quiz-opts li.op-correcta label { outline: 2px solid #4ade80; outline-offset: 1px; }
+.prosa ul.quiz-opts li.op-fallada label { outline: 2px solid #f87171; outline-offset: 1px; }
+.prosa ul.quiz-opts li.op-fallada label span { text-decoration: line-through; text-decoration-color: #f87171; }
+.quiz-etiqueta { margin: 0 0 0.9rem; font-size: 0.875rem; font-weight: 700; }
+.prosa p.quiz-etiqueta { margin-bottom: 0.9rem; }
+.quiz-ok { color: #4ade80; } .quiz-ko, .quiz-blanco { color: #f87171; }
+
+.quiz-panel { margin: 1.5rem 0 2rem; padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.quiz-estado { margin: 0 0 0.8rem; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.quiz-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; margin: 0 0 0.9rem; padding: 0; border: 0; }
+.quiz-modos legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.8125rem; color: var(--muted); }
+.quiz-modo { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.quiz-modo:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+.quiz-modo:has(input:disabled) { cursor: default; opacity: 0.85; }
+.quiz-modo input { margin-top: 0.3rem; accent-color: var(--accent); }
+.quiz-modo small { display: block; color: var(--muted); font-size: 0.8125rem; }
+.quiz-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.quiz-ayuda, .quiz-ultimo { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--muted); }
+.prosa .quiz-ayuda, .prosa .quiz-ultimo { margin-bottom: 0; }
+.quiz-resultado { margin-top: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-tint); }
+.quiz-resultado[hidden] { display: none; }
+.quiz-resultado:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.quiz-nota { margin: 0 0 0.5rem; font-size: 1.3rem; color: var(--fg); }
+.quiz-lectura p { margin: 0 0 0.4rem; } .quiz-lectura-tramo { font-weight: 700; color: var(--fg); }
+.quiz-fin { margin: 2rem 0 1rem; }
+
+/* ---------- Progreso ---------- */
+.progreso-card { margin: 2.5rem 0 1rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.progreso-card[hidden] { display: none; }
+.pc-contador { margin-left: auto; font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lateral a.hecha::after { content: ' ✓'; color: var(--accent); font-weight: 700; }
+.tarjeta-chip { display: inline-block; margin-left: 0.5rem; padding: 0 0.5rem; font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-tint);
+  border: 1px solid var(--accent-line); border-radius: var(--pill); font-variant-numeric: tabular-nums; }
+.tarjeta-chip[hidden] { display: none; }
+.seccion-progreso[hidden] { display: none; }
+.prog-barra { height: 10px; margin: 1rem 0 0.75rem; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); }
+.prog-barra span { display: block; height: 100%; background: var(--accent); border-radius: var(--pill); transition: width 0.4s var(--ease); }
+.prog-resumen { margin: 0 0 0.25rem; color: var(--fg); font-variant-numeric: tabular-nums; }
+.prog-siguiente { margin: 0 0 1rem; color: var(--muted); }
+.prog-siguiente:not(:empty)::before { content: 'Siguiente pieza: '; }
+.seccion-progreso .herr-nota { margin-top: 1rem; }

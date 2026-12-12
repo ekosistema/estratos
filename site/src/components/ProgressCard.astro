@@ -1,0 +1,14 @@
+---
+// Tarjeta de progreso al final de cada pieza de una unidad. Solo localStorage; se dice en pantalla.
+const { url, unidad, portada = false } = Astro.props;
+const rutas = unidad.piezas.map((p) => p.url).join(',');
+---
+<section class="progreso-card" data-progreso-card data-ruta={url} data-rutas={rutas} data-pagefind-ignore hidden aria-label="Tu progreso en esta unidad">
+  <div class="pc-fila">
+    <button type="button" class="herr-btn herr-btn-primario" data-hecha aria-pressed="false">Marcar como hecha</button>
+    {portada && <button type="button" class="herr-btn" data-unidad-hecha>Marcar toda la unidad como hecha</button>}
+    {portada && <button type="button" class="herr-btn" data-unidad-reiniciar>Reiniciar unidad</button>}
+    <span class="pc-contador" data-contador role="status" aria-live="polite"></span>
+  </div>
+  <p class="herr-nota">Tu progreso se guarda solo en este navegador. No se envía a ningún servidor ni hay cuentas.</p>
+</section>

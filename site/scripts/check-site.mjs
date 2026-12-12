@@ -36,13 +36,23 @@ for (const [p, t] of html) {
   if (!titulo || titulo.length > 90) problems.push(`${rel}: título vacío o demasiado largo (${titulo.length})`);
   const desc = /<meta name="description" content="([^"]*)"/.exec(t)?.[1] ?? '';
   if (desc.length < 50 || desc.length > 320) problems.push(`${rel}: descripción de ${desc.length} caracteres`);
+  // Respuestas ocultas: una clave por pregunta, con su letra, y ninguna sección «Claves» visible.
+  const preguntas = (t.match(/<p[^>]*class="quiz-q"/g) || []).length;
+  if (preguntas) {
+    const claves = (t.match(/<details[^>]*class="[^"]*quiz-answer[^"]*"[^>]*>/g) || []);
+    if (claves.length !== preguntas) problems.push(`${rel}: ${preguntas} preguntas y ${claves.length} claves`);
+    if (claves.some((c) => !/data-correct="[a-d]"/.test(c))) problems.push(`${rel}: clave sin data-correct`);
+    if (/<h2[^>]*>Claves y explicaciones/.test(t)) problems.push(`${rel}: sección de claves visible`);
+  }
+  if (/<details[^>]*lb-solucion[^>]*\sopen/.test(t)) problems.push(`${rel}: solución abierta por defecto`);
+  if (/href="[^"]*localhost/.test(t)) problems.push(`${rel}: enlace a localhost`);
   for (const m of t.matchAll(/<img [^>]*>/g)) if (!/\salt="/.test(m[0])) problems.push(`${rel}: imagen sin alt`);
   for (const m of t.matchAll(/<a [^>]*href="([^"]+)"/g)) {
     const href = m[1];
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
     const [target, frag] = href.split('#');
     const route = target === '' ? here : target.startsWith('/') ? target : path.posix.normalize(here + target);
-    if (/.txt$/.test(target) && fs.existsSync(path.join(DIST, target))) continue;
+    if (/\.(txt|tsv)$/.test(target) && fs.existsSync(path.join(DIST, target))) continue;
     const file = path.join(DIST, route, 'index.html');
     if (!fs.existsSync(file)) {
       if (!/\.(md|png|jpg|svg|pdf|txt|json)$/.test(target) && !/^\/?(LICENSE|LICENSE-CODE)/.test(target)) problems.push(`${rel}: enlace roto ${href}`);
